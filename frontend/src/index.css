@@ -1,0 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* NEBULA LIGHT PALETTE */
+  --void:          #F8FAFC;    /* soft clinical background */
+  --deep:          #FFFFFF;    /* main card backgrounds */
+  --surface:       rgba(0, 0, 0, 0.02);
+  --surface-soft:  #F1F5F9;
+  
+  /* Role accent colors - adjusted for light mode */
+  /* These will be overridden by RoleContext.jsx for specific roles */
+  --patient:       #10B981;    /* emerald green */
+  --clinic:        #3B82F6;    /* classic blue */
+  --doctor:        #8B5CF6;    /* violet */
+  
+  /* Current role accent — set dynamically */
+  --accent:        var(--patient);
+  --accent-glow:   rgba(16, 185, 129, 0.08); /* 8% opacity */
+  --accent-border: rgba(16, 185, 129, 0.15); /* 15% opacity */
+  
+  --text-primary:  #0F172A;    /* slate-900 */
+  --text-secondary:#64748B;    /* slate-500 */
+  --border:        #E2E8F0;    /* slate-200 */
+  --danger:        #EF4444;
+  --warning:       #F59E0B;
+  --success:       #10B981;
+
+  /* Typography */
+  --font-display: 'Orbitron', sans-serif;
+  --font-body:    'IBM Plex Sans', sans-serif;
+  --font-data:    'IBM Plex Mono', monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--void)] text-[var(--text-primary)] antialiased overflow-x-hidden;
+    font-family: var(--font-body);
+    line-height: 1.7;
+    background-image: 
+      radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.03) 0%, transparent 60%),
+      radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.02) 0%, transparent 40%);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer components {
+  .orbital-card {
+    @apply bg-[var(--deep)] border border-[var(--border)] rounded-2xl p-6 transition-all duration-300;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.05);
+  }
+
+  .orbital-card:hover {
+    @apply -translate-y-1;
+    box-shadow: 0 12px 32px -8px var(--accent-glow);
+    border-color: var(--accent);
+  }
+
+  .input-field {
+    @apply bg-white border border-[var(--border)] rounded-xl px-4 py-3 outline-none transition-all duration-300 w-full text-[var(--text-primary)] font-medium;
+  }
+
+  .input-field:focus {
+    @apply border-[var(--accent)] bg-white;
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .btn-primary {
+    @apply bg-[var(--accent)] text-white px-6 py-2.5 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2;
+    box-shadow: 0 4px 12px var(--accent-glow);
+  }
+
+  .btn-primary:not(:disabled):hover {
+    @apply brightness-110 -translate-y-0.5 shadow-lg;
+    box-shadow: 0 8px 24px var(--accent-glow);
+  }
+
+  .btn-secondary {
+    @apply border border-[var(--border)] text-[var(--text-secondary)] px-6 py-2.5 rounded-xl font-bold transition-all duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-glow)];
+  }
+
+  .btn-danger {
+    @apply border border-red-200 text-red-500 px-6 py-2.5 rounded-xl font-bold transition-all duration-300 hover:bg-red-50 hover:border-red-500;
+  }
+
+  .badge {
+    @apply px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border;
+  }
+
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-sm;
+  }
+}
+
+/* CUSTOM SCROLLBAR */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-soft);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 10px;
+}
+
+/* ANIMATIONS */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes materialize {
+    0%   { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(4px); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 12px var(--accent-glow); }
+    50%      { box-shadow: 0 0 32px var(--accent-glow); }
+  }
+
+  .animate-materialize { animation: materialize 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-glow-pulse { animation: glowPulse 2s ease-in-out infinite; }
+}
+
+/* PRINT STYLES */
+@media print {
+  nav, .ml-72 {
+    margin-left: 0 !important;
+  }
+  
+  aside, 
+  nav, 
+  footer, 
+  .btn-secondary, 
+  .btn-primary:not(.print-only),
+  button:not(.print-only) {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .max-w-7xl {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .orbital-card {
+    border: 1px solid #eee !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    margin-bottom: 2rem;
+    background: white !important;
+  }
+
+  .bg-\[var\(--surface-soft\)\],
+  .bg-\[var\(--accent-glow\)\],
+  .bg-\[var\(--surface-base\)\] {
+    background: transparent !important;
+    border: 1px solid #f1f5f9 !important;
+  }
+
+  .text-\[var\(--text-secondary\)\],
+  .text-\[var\(--ink-soft\)\] {
+    color: #64748b !important;
+  }
+
+  h1, h2, h3, h4 {
+    color: #0f172a !important;
+  }
+
+  .ml-72 {
+    margin-left: 0 !important;
+  }
+}
+
