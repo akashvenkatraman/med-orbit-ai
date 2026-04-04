@@ -37,12 +37,16 @@ export default function History() {
     }))
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 animate-materialize pb-20 font-body">
-      <header className="border-b border-[var(--border)] pb-8">
+    <div className="max-w-7xl mx-auto space-y-12 pb-20 font-body">
+      <motion.header
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="border-b border-[var(--glass-border)] pb-8"
+      >
         <p className="text-[10px] font-display font-black text-[var(--accent)] uppercase tracking-[0.4em] mb-2">Data Archives</p>
         <h1 className="text-4xl font-display font-bold text-[var(--text-primary)] tracking-tighter uppercase italic">Medical Journal</h1>
         <p className="text-[var(--text-secondary)] mt-1 opacity-80 italic font-body">Historical diagnostic telemetry and risk vector trends.</p>
-      </header>
+      </motion.header>
 
       {/* Trend Analytics */}
       {chartData.length > 0 && (
@@ -112,7 +116,14 @@ export default function History() {
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {patients.map((p, i) => (
-                  <tr key={p.id} className="hover:bg-[var(--surface-soft)] transition-colors group">
+                  <motion.tr
+                    key={p.id}
+                    initial={{ opacity: 0, x: -12 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ delay: i * 0.04, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="hover:bg-[var(--surface-soft)] transition-colors group relative"
+                  >
                     <td className="p-6 text-[10px] font-black group-hover:text-[var(--accent)] transition-colors opacity-60">#{p.id?.toString().slice(-4).toUpperCase()}</td>
                     <td className="p-6 font-bold text-[var(--text-primary)]">{p.patient_name || 'Anonymous'}</td>
                     <td className="p-6">
@@ -134,7 +145,7 @@ export default function History() {
                       </span>
                     </td>
                     <td className="p-6 text-right text-[var(--text-secondary)] italic text-[11px] opacity-60">{new Date(p.created_at).toLocaleDateString()}</td>
-                  </tr>
+                  </motion.tr>
                 ))}
               </tbody>
             </table>

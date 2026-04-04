@@ -2,13 +2,18 @@ import { motion } from 'framer-motion'
 
 export default function ComparisonTable({ result }) {
   const classIdx = result?.class || 0
+  const conf =
+    result?.confidence_raw ??
+    (result?.probability > 1 ? (result?.probability || 0) / 100 : result?.probability) ??
+    1
 
-  const standardTriage = classIdx >= 2 ? 'Referral Protocol' : 'Clinical Stability'
-  const highSensTriage = classIdx >= 1 ? 'Referral Protocol' : 'Clinical Stability'
+  const standardTriage =
+    classIdx >= 2 || conf < 0.6 ? 'Referral Protocol' : 'Clinical Stability'
+  const prevTriage = classIdx >= 1 ? 'Referral Protocol' : 'Clinical Stability'
 
   const rows = [
-    { mode: 'ST-50 (STANDARD)', threshold: 'MODERATE+', triage: standardTriage, icon: '📋' },
-    { mode: 'HS-70 (MAX SENSITIVITY)', threshold: 'MILD+', triage: highSensTriage, icon: '🔬' },
+    { mode: 'STANDARD', threshold: 'MODERATE+ OR CONF<60%', triage: standardTriage, icon: '📋' },
+    { mode: 'PREVENTATIVE', threshold: 'MILD+', triage: prevTriage, icon: '🔬' },
   ]
 
   return (

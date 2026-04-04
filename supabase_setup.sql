@@ -76,18 +76,23 @@ CREATE TABLE IF NOT EXISTS prescriptions (
 
 -- ─── RLS Policies (allow public read/insert for demo) ───────────────────────
 ALTER TABLE patient_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON patient_records;
 CREATE POLICY "Allow all" ON patient_records FOR ALL USING (true) WITH CHECK (true);
 
 ALTER TABLE doctor ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON doctor;
 CREATE POLICY "Allow all" ON doctor FOR ALL USING (true) WITH CHECK (true);
 
 ALTER TABLE history ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON history;
 CREATE POLICY "Allow all" ON history FOR ALL USING (true) WITH CHECK (true);
 
 ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON appointments;
 CREATE POLICY "Allow all" ON appointments FOR ALL USING (true) WITH CHECK (true);
 
 ALTER TABLE prescriptions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON prescriptions;
 CREATE POLICY "Allow all" ON prescriptions FOR ALL USING (true) WITH CHECK (true);
 
 -- ─── Seed Doctors ────────────────────────────────────────────────────────────
@@ -97,6 +102,28 @@ INSERT INTO doctor (name, location, contact, rating, specialty) VALUES
   ('Dr. Meera Nair',   'Bangalore', '+91-9988776655', 4.8, 'Ophthalmologist'),
   ('Dr. Suresh Iyer',  'Chennai',   '+91-9765432100', 4.6, 'Glaucoma Specialist'),
   ('Dr. Priya Sharma', 'Hyderabad', '+91-9871234560', 4.5, 'Diabetic Eye Disease Expert')
+ON CONFLICT DO NOTHING;
+
+-- 6. Clinics Table (Outreach Sites)
+CREATE TABLE IF NOT EXISTS clinics (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name        TEXT,
+  location    TEXT,
+  staff_count INTEGER,
+  equipment   TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- RLS for Clinics
+ALTER TABLE clinics ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all" ON clinics;
+CREATE POLICY "Allow all" ON clinics FOR ALL USING (true) WITH CHECK (true);
+
+-- Seed Clinics
+INSERT INTO clinics (name, location, staff_count, equipment) VALUES
+  ('Narayana Reach #1', 'Rural Tumkur', 4, 'Portable Fundus Camera v2'),
+  ('EyeCare Rural Unit', 'Chikkaballapur', 3, 'Smart Retinal Scanner'),
+  ('Village Health Hub', 'Doddaballapura', 2, 'Handheld Ophthalmoscope')
 ON CONFLICT DO NOTHING;
 
 -- ─── Storage Bucket ──────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth } from './AuthContext';
 
 const RoleContext = createContext();
 
@@ -30,17 +31,36 @@ export const ROLE_CONFIGS = {
 };
 
 export function RoleProvider({ children }) {
+  const { user: authProfile } = useAuth();
   const [role, setRole] = useState(() => localStorage.getItem('medorbit_role') || null);
-  const [user, setUser] = useState({ name: 'Commander Alex' }); // Placeholder user
+  const [user, setUser] = useState(() => ({
+    name: authProfile?.full_name || authProfile?.email || 'Guest Camp',
+  }));
+
+  useEffect(() => {
+    if (authProfile?.full_name || authProfile?.email) {
+      setUser({ name: authProfile.full_name || authProfile.email });
+    }
+    // Auto-set role from auth profile if available
+    if (authProfile?.role && Object.values(ROLES).includes(authProfile.role)) {
+      setRole(authProfile.role);
+    }
+  }, [authProfile]);
 
   // Update CSS variables when role changes
   useEffect(() => {
     if (role) {
       localStorage.setItem('medorbit_role', role);
       const config = ROLE_CONFIGS[role];
-      document.documentElement.style.setProperty('--accent', config.accent);
-      document.documentElement.style.setProperty('--accent-glow', `${config.accent}14`); // 8% opacity roughly
-      document.documentElement.style.setProperty('--accent-border', `${config.accent}26`); // 15% opacity roughly
+      if (config) {
+        document.documentElement.style.setProperty('--accent', config.accent);
+        document.documentElement.style.setProperty('--accent-glow', `${config.accent}14`);
+        document.documentElement.style.setProperty('--accent-border', `${config.accent}26`);
+      } else {
+        // Handle invalid role (e.g. from previous version)
+        setRole(null);
+        localStorage.removeItem('medorbit_role');
+      }
     }
   }, [role]);
 
@@ -49,8 +69,15 @@ export function RoleProvider({ children }) {
     localStorage.removeItem('medorbit_role');
   };
 
+  const syncRole = (newRole) => {
+    if (Object.values(ROLES).includes(newRole)) {
+      setRole(newRole);
+      localStorage.setItem('medorbit_role', newRole);
+    }
+  };
+
   return (
-    <RoleContext.Provider value={{ role, setRole, user, logout, ROLE_CONFIGS }}>
+    <RoleContext.Provider value={{ role, setRole: syncRole, user, logout, ROLE_CONFIGS }}>
       {children}
     </RoleContext.Provider>
   );

@@ -1,0 +1,4 @@
+-- Optional seed after users exist (replace password_hash with real bcrypt from your app)
+-- INSERT INTO patients (display_name, age) VALUES ('Camp Patient A', 54);
+-- INSERT INTO images (patient_id, eye_side, storage_url, quality_score, quality_flags, batch_id)
+--   VALUES (LAST_INSERT_ID(), 'left', '', 0.82, '{}', NULL);

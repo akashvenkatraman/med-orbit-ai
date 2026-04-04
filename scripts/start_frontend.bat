@@ -1,11 +1,19 @@
 @echo off
+setlocal
 title DR Screening Frontend
 echo ============================================
-echo   DR Screening Assistant - Frontend (Vite)
+echo   DR Screening - Vite + React
 echo ============================================
 echo.
-echo Starting React on http://localhost:5173
+pushd "%~dp0..\frontend" || exit /b 1
+echo Working directory: %CD%
+echo App: http://localhost:5173
 echo.
-cd /d "%~dp0frontend"
-npm run dev
+if not exist "node_modules\" (
+  echo Installing npm dependencies...
+  call npm install
+  if errorlevel 1 exit /b 1
+)
+call npm run dev
+popd
 pause

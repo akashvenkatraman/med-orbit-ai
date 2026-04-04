@@ -1,93 +1,211 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useState, Suspense, lazy } from 'react';
 import { RoleProvider, useRole, ROLES } from './context/RoleContext';
 import { ResultProvider } from './context/ResultContext';
-import Sidebar from './components/Sidebar';
-import Navbar from './components/Navbar';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LayoutShell from './components/LayoutShell';
 import RoleSelection from './components/RoleSelection';
+import LoginPage from './pages/LoginPage';
+import { Skeleton } from './components/ui/Skeleton';
 
-import PatientDashboard from './pages/PatientDashboard';
-import SymptomChecker from './pages/SymptomChecker';
-import AppointmentBooking from './pages/AppointmentBooking';
-import Results from './pages/Results';
-import History from './pages/History';
-import Doctors from './pages/Doctors';
+const HubDashboard = lazy(() => import('./pages/HubDashboard'));
+const AppointmentBooking = lazy(() => import('./pages/AppointmentBooking'));
+const Results = lazy(() => import('./pages/Results'));
+const History = lazy(() => import('./pages/History'));
+const PatientQueue = lazy(() => import('./pages/PatientQueue'));
+const CaseView = lazy(() => import('./pages/CaseView'));
+const Screening = lazy(() => import('./pages/Screening'));
+const Overview = lazy(() => import('./pages/OverviewPage'));
+const Profile = lazy(() => import('./pages/ProfilePage'));
+const Settings = lazy(() => import('./pages/SettingsPage'));
+const Triage = lazy(() => import('./pages/TriagePage'));
+const Assistant = lazy(() => import('./pages/AssistantPage'));
+const Notifications = lazy(() => import('./pages/NotificationsPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
-import ClinicDashboard from './pages/ClinicDashboard';
-import PatientQueue from './pages/PatientQueue';
+function PageLoading() {
+  return (
+    <div className="space-y-4 pt-4 max-w-3xl">
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-32 w-full" />
+    </div>
+  );
+}
 
-import DoctorDashboard from './pages/DoctorDashboard';
-import CaseView from './pages/CaseView';
-import PrescriptionWriter from './pages/PrescriptionWriter';
-import ClinicalAssistant from './pages/ClinicalAssistant';
-import StaffMessaging from './pages/StaffMessaging';
-import ReferralGenerator from './pages/ReferralGenerator';
-import Screening from './pages/Screening';
+function ProtectedRoute({ children, requiredRole, campAllowed = false }) {
+  const { token } = useAuth();
+  const { role } = useRole();
+  const campGuest = localStorage.getItem('retina_skip_auth') === '1';
+
+  if (!token && !(campGuest && campAllowed)) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (requiredRole && role !== requiredRole && !campGuest) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>;
+}
 
 function AppContent() {
   const { role } = useRole();
-
-  if (!role) {
-    return <RoleSelection />;
-  }
+  const { token } = useAuth();
+  const [campGuest, setCampGuest] = useState(() => localStorage.getItem('retina_skip_auth') === '1');
 
   const renderDashboard = () => {
+    if (!role) return <RoleSelection />; // Safety fallback
     switch (role) {
-      case ROLES.PATIENT: return <PatientDashboard />;
-      case ROLES.CLINIC: return <ClinicDashboard />;
-      case ROLES.DOCTOR: return <DoctorDashboard />;
-      default: return <Navigate to="/select-role" />;
+      case ROLES.DOCTOR:
+        return <Navigate to="/queue" replace />;
+      case ROLES.CLINIC:
+        return <Navigate to="/screening" replace />;
+      case ROLES.PATIENT:
+        return <Navigate to="/history" replace />;
+      default:
+        // Use RoleSelection instead of Login to break the loop
+        return <RoleSelection />;
     }
   };
 
   return (
-    <div className="relative min-h-screen flex bg-[var(--void)] text-[var(--text-primary)] overflow-x-hidden font-body">
-      <Sidebar />
-
-      <div className="flex-1 ml-72 min-h-screen relative z-10 flex flex-col">
-        <Navbar />
-        <main className="flex-1 p-10 mt-20">
-          <Routes>
-            <Route path="/" element={renderDashboard()} />
-            
-            {/* Patient Routes */}
-            <Route path="/symptoms" element={<SymptomChecker />} />
-            <Route path="/screening" element={<Screening />} />
-            <Route path="/appointments" element={<AppointmentBooking />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/results" element={<Results />} />
-            <Route path="/doctors" element={<Doctors />} />
-            <Route path="/assistant" element={<ClinicalAssistant />} />
-            <Route path="/referral/:id" element={<ReferralGenerator />} />
-
-            {/* Clinic Routes */}
-            <Route path="/queue" element={<PatientQueue />} />
-            <Route path="/messaging" element={<StaffMessaging />} />
-            
-            {/* Doctor Routes */}
-            <Route path="/patients/:id" element={<CaseView />} />
-            <Route path="/prescribe/:id" element={<PrescriptionWriter />} />
-            
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-
-        <footer className="p-8 text-center border-t border-[var(--border)] text-[var(--text-secondary)] text-[10px] font-medium tracking-[0.2em] uppercase">
-          © 2026 MEDORBIT AI // ORBITAL CLINICAL INTELLIGENCE
-          <div className="mt-2 text-[9px] lowercase font-display italic opacity-60">Elevating Medical Intelligence to Zero-G</div>
-        </footer>
-      </div>
-    </div>
+    <Routes>
+      <Route 
+        path="/" 
+        element={
+          !token && !campGuest ? (
+            <LandingPage />
+          ) : !role ? (
+            <RoleSelection onSelect={(r) => { /* handle in RoleContext */ }} />
+          ) : (
+            renderDashboard()
+          )
+        } 
+      />
+      <Route 
+        path="/login" 
+        element={
+          token || campGuest ? (
+            <Navigate to="/" replace />
+          ) : (
+            <LoginPage onGuest={() => setCampGuest(true)} />
+          )
+        } 
+      />
+      <Route element={<LayoutShell />}>
+        <Route
+          path="/screening"
+          element={
+            <ProtectedRoute requiredRole={ROLES.CLINIC} campAllowed={true}>
+              <Screening />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/appointments"
+          element={
+            <ProtectedRoute requiredRole={ROLES.PATIENT}>
+              <AppointmentBooking />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
+              <History />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/results"
+          element={
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
+              <Results />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/queue"
+          element={
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
+              <PatientQueue />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients/:id"
+          element={
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
+              <CaseView />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/overview"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Overview />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/triage"
+          element={
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
+              <Triage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assistant"
+          element={
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
+              <Assistant />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Notifications />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <RoleProvider>
-        <ResultProvider>
-          <AppContent />
-        </ResultProvider>
-      </RoleProvider>
+      <AuthProvider>
+        <RoleProvider>
+          <ResultProvider>
+            <AppContent />
+          </ResultProvider>
+        </RoleProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

@@ -32,17 +32,42 @@ export default function Results() {
         </div>
       </header>
 
-      <div className="grid lg:grid-cols-12 gap-10">
+        <p className="text-[10px] font-display font-bold text-amber-800/90 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 inline-block">
+          {result.screening_notice || 'Screening Support – Non-Diagnostic'}
+        </p>
+
+        <div className="grid lg:grid-cols-12 gap-10">
         {/* Imaging Data */}
         <div className="lg:col-span-8 space-y-10">
           <div className="orbital-card p-10 overflow-hidden shadow-lg bg-[var(--surface-base)]">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-[11px] font-display font-black text-[var(--text-primary)] uppercase tracking-[0.3em] flex items-center gap-3">
-                <span className="text-xl">👁</span> Retinal Topography
-              </h3>
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 bg-gradient-to-r from-white to-[var(--surface-soft)] p-8 rounded-[32px] border border-[var(--border)] shadow-sm">
+              <div>
+                <h3 className="text-[11px] font-display font-black text-[var(--accent)] uppercase tracking-[0.3em] flex items-center gap-3 mb-2">
+                  <span className="text-xl">🔬</span> AI Risk Quantification
+                </h3>
+                <p className="text-2xl font-display font-black text-[var(--text-primary)] tracking-tight uppercase italic">Biological Risk Vector</p>
+              </div>
+              <div className="flex items-center gap-6">
+                <div className="text-right">
+                   <p className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-widest opacity-60 mb-1">PROBABILITY_INDEX</p>
+                   <p className={`text-4xl font-display font-black tracking-tighter ${
+                     (result.risk_score ?? 0) > 0.4 ? 'text-rose-600' : 'text-emerald-600'
+                   }`}>
+                     {result.risk_percent != null || result.risk_score != null
+                       ? Number(result.risk_percent ?? (result.risk_score ?? 0) * 100).toFixed(1)
+                       : '—'}
+                     <span className="text-xl ml-1">%</span>
+                   </p>
+                </div>
+                <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center text-3xl ${
+                  (result.risk_score ?? 0) > 0.4 ? 'bg-rose-50 border-rose-200 shadow-[0_0_15px_rgba(225,29,72,0.1)]' : 'bg-emerald-50 border-emerald-200'
+                }`}>
+                   {(result.risk_score ?? 0) > 0.4 ? '⚠️' : '🛡️'}
+                </div>
+              </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid md:grid-cols-3 gap-6">
               <div className="relative group rounded-3xl overflow-hidden border border-[var(--border)] bg-[var(--surface-soft)]">
                 <img 
                   src={result.image_b64 || result.image_url} 
@@ -58,10 +83,21 @@ export default function Results() {
                 <img 
                   src={result.heatmap_b64} 
                   className="w-full aspect-square object-cover transition-transform duration-700 group-hover:scale-110" 
-                  alt="Neural Map" 
+                  alt="Grad-CAM" 
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-[var(--deep)]/80 backdrop-blur-md p-4 text-center opacity-0 group-hover:opacity-100 transition-opacity border-t border-[var(--border)]">
-                  <p className="text-[9px] font-display font-black text-[var(--accent)] uppercase tracking-widest">Neural Anomaly Mapping</p>
+                  <p className="text-[9px] font-display font-black text-[var(--accent)] uppercase tracking-widest">Grad-CAM heatmap</p>
+                </div>
+              </div>
+
+              <div className="relative group rounded-3xl overflow-hidden border border-[var(--border)] bg-[var(--surface-soft)]">
+                <img 
+                  src={result.lesion_map_b64 || result.heatmap_b64} 
+                  className="w-full aspect-square object-cover transition-transform duration-700 group-hover:scale-110" 
+                  alt="Lesion map" 
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-[var(--deep)]/80 backdrop-blur-md p-4 text-center opacity-0 group-hover:opacity-100 transition-opacity border-t border-[var(--border)]">
+                  <p className="text-[9px] font-display font-black text-orange-600 uppercase tracking-widest">Lesion highlight</p>
                 </div>
               </div>
             </div>
@@ -77,6 +113,17 @@ export default function Results() {
         {/* AI Station */}
         <div className="lg:col-span-4 space-y-10">
           <AIResponseCard result={result} />
+          {result.llm_recommendation && (
+            <div className="orbital-card p-6 space-y-3 border border-violet-200 bg-violet-50/50">
+              <p className="text-[10px] font-display font-black uppercase tracking-widest text-violet-800">LLM care suggestions</p>
+              <ul className="text-[11px] text-[var(--text-primary)] space-y-1 list-disc pl-4">
+                {(result.llm_recommendation.treatment_suggestions || []).slice(0, 5).map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+              <p className="text-[9px] text-violet-900/80 italic leading-relaxed">{result.llm_recommendation.disclaimer}</p>
+            </div>
+          )}
           <GuidancePanel severity={result.severity} classIdx={result.class} />
         </div>
       </div>

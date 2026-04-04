@@ -1,142 +1,241 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ─── MedOrbit Clinical Command Center - Unified Design System ─── */
 :root {
-  /* NEBULA LIGHT PALETTE */
-  --void:          #F8FAFC;    /* soft clinical background */
-  --deep:          #FFFFFF;    /* main card backgrounds */
-  --surface:       rgba(0, 0, 0, 0.02);
-  --surface-soft:  #F1F5F9;
-  
-  /* Role accent colors - adjusted for light mode */
-  /* These will be overridden by RoleContext.jsx for specific roles */
-  --patient:       #10B981;    /* emerald green */
-  --clinic:        #3B82F6;    /* classic blue */
-  --doctor:        #8B5CF6;    /* violet */
-  
-  /* Current role accent — set dynamically */
-  --accent:        var(--patient);
-  --accent-glow:   rgba(16, 185, 129, 0.08); /* 8% opacity */
-  --accent-border: rgba(16, 185, 129, 0.15); /* 15% opacity */
-  
-  --text-primary:  #0F172A;    /* slate-900 */
-  --text-secondary:#64748B;    /* slate-500 */
-  --border:        #E2E8F0;    /* slate-200 */
-  --danger:        #EF4444;
-  --warning:       #F59E0B;
-  --success:       #10B981;
+  --color-primary: #3b82f6;
+  --color-secondary: #6366f1;
+  --color-accent: #06b6d4;
 
-  /* Typography */
+  --void: #f8fafc;
+  --deep: #ffffff;
+  --surface: #f1f5f9;
+  --surface-soft: #f8fafc;
+  --surface-base: #ffffff;
+
+  --patient: #10b981;
+  --clinic: #3b82f6;
+  --doctor: #8b5cf6;
+
+  --accent-glow: rgba(59, 130, 246, 0.08);
+  --accent-border: rgba(59, 130, 246, 0.15);
+
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(59, 130, 246, 0.12);
+  --glass-blur: 16px;
+  --glass-shadow: 0 4px 20px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+  
+  --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #eff6ff 45%, #f1f5f9 100%);
+  --bg-orbs: radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.05), transparent),
+              radial-gradient(circle at 90% 90%, rgba(99, 102, 241, 0.05), transparent);
+
   --font-display: 'Orbitron', sans-serif;
-  --font-body:    'IBM Plex Sans', sans-serif;
-  --font-data:    'IBM Plex Mono', monospace;
+  --font-body: 'IBM Plex Sans', sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-[var(--void)] text-[var(--text-primary)] antialiased overflow-x-hidden;
+    @apply antialiased overflow-x-hidden text-[var(--text-primary)];
     font-family: var(--font-body);
-    line-height: 1.7;
-    background-image: 
-      radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.03) 0%, transparent 60%),
-      radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.02) 0%, transparent 40%);
+    background-color: var(--void);
+    background-image: var(--bg-orbs), var(--bg-gradient);
+    background-attachment: fixed;
+    min-height: 100vh;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     @apply font-semibold tracking-tight;
   }
 }
 
 @layer components {
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+
   .orbital-card {
-    @apply bg-[var(--deep)] border border-[var(--border)] rounded-2xl p-6 transition-all duration-300;
-    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.05);
+    @apply rounded-2xl border border-[var(--border)] p-6 transition-all duration-300;
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--glass-shadow);
   }
 
   .orbital-card:hover {
-    @apply -translate-y-1;
-    box-shadow: 0 12px 32px -8px var(--accent-glow);
-    border-color: var(--accent);
+    @apply -translate-y-0.5;
+    box-shadow: var(--glass-shadow-hover);
+    border-color: var(--glass-border-hover);
   }
 
   .input-field {
-    @apply bg-white border border-[var(--border)] rounded-xl px-4 py-3 outline-none transition-all duration-300 w-full text-[var(--text-primary)] font-medium;
+    @apply rounded-xl px-4 py-3 outline-none transition-all duration-300 w-full font-medium;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
   }
 
   .input-field:focus {
-    @apply border-[var(--accent)] bg-white;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px var(--accent-glow);
   }
 
   .btn-primary {
-    @apply bg-[var(--accent)] text-white px-6 py-2.5 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2;
-    box-shadow: 0 4px 12px var(--accent-glow);
+    @apply text-white px-6 py-2.5 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+    box-shadow: 0 4px 20px var(--accent-glow);
   }
 
   .btn-primary:not(:disabled):hover {
-    @apply brightness-110 -translate-y-0.5 shadow-lg;
-    box-shadow: 0 8px 24px var(--accent-glow);
+    @apply brightness-110 -translate-y-0.5;
+    box-shadow: 0 8px 28px var(--accent-glow);
   }
 
   .btn-secondary {
-    @apply border border-[var(--border)] text-[var(--text-secondary)] px-6 py-2.5 rounded-xl font-bold transition-all duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-glow)];
+    @apply px-6 py-2.5 rounded-xl font-bold transition-all duration-300;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
   }
 
-  .btn-danger {
-    @apply border border-red-200 text-red-500 px-6 py-2.5 rounded-xl font-bold transition-all duration-300 hover:bg-red-50 hover:border-red-500;
+  .btn-secondary:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  .btn-display {
+    border-color: rgba(20, 184, 166, 0.35);
+    color: var(--color-accent-teal);
   }
 
   .badge {
     @apply px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border;
   }
 
-  .glass-panel {
-    @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-sm;
+  .queue-card-critical {
+    @apply border-red-400/50;
+    background: rgba(127, 29, 29, 0.15);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.2);
+  }
+  .queue-card-moderate {
+    @apply border-amber-400/45;
+    background: rgba(180, 83, 9, 0.12);
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.18);
+  }
+  .queue-card-normal {
+    border-color: var(--border);
+    background: var(--glass-bg);
+  }
+
+  [data-theme='light'] .queue-card-critical {
+    @apply bg-red-50;
+  }
+  [data-theme='light'] .queue-card-moderate {
+    @apply bg-amber-50;
   }
 }
 
-/* CUSTOM SCROLLBAR */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: var(--surface-soft);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--accent);
+  background: linear-gradient(180deg, var(--color-primary), var(--color-secondary));
   border-radius: 10px;
 }
 
-/* ANIMATIONS */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes materialize {
-    0%   { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(4px); }
-    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    0% {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+      filter: blur(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
   }
 
   @keyframes glowPulse {
-    0%, 100% { box-shadow: 0 0 12px var(--accent-glow); }
-    50%      { box-shadow: 0 0 32px var(--accent-glow); }
+    0%,
+    100% {
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    50% {
+      box-shadow: 0 0 32px var(--accent-glow), 0 0 48px rgba(139, 92, 246, 0.15);
+    }
   }
 
-  .animate-materialize { animation: materialize 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  .animate-glow-pulse { animation: glowPulse 2s ease-in-out infinite; }
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.85;
+    }
+    50% {
+      transform: scale(1.03);
+      opacity: 1;
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .animate-materialize {
+    animation: materialize 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .animate-glow-pulse {
+    animation: glowPulse 2.4s ease-in-out infinite;
+  }
+  .animate-breathe-slow {
+    animation: breathe 5s ease-in-out infinite;
+  }
+  .animate-shimmer {
+    animation: shimmer 1.8s linear infinite;
+  }
 }
 
-/* PRINT STYLES */
 @media print {
-  nav, .ml-72 {
+  nav,
+  .ml-72 {
     margin-left: 0 !important;
   }
-  
-  aside, 
-  nav, 
-  footer, 
-  .btn-secondary, 
+
+  aside,
+  nav,
+  footer,
+  .btn-secondary,
   .btn-primary:not(.print-only),
   button:not(.print-only) {
     display: none !important;
@@ -147,12 +246,6 @@
     color: black !important;
   }
 
-  .max-w-7xl {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
   .orbital-card {
     border: 1px solid #eee !important;
     box-shadow: none !important;
@@ -161,24 +254,7 @@
     background: white !important;
   }
 
-  .bg-\[var\(--surface-soft\)\],
-  .bg-\[var\(--accent-glow\)\],
-  .bg-\[var\(--surface-base\)\] {
-    background: transparent !important;
-    border: 1px solid #f1f5f9 !important;
-  }
-
-  .text-\[var\(--text-secondary\)\],
-  .text-\[var\(--ink-soft\)\] {
-    color: #64748b !important;
-  }
-
-  h1, h2, h3, h4 {
-    color: #0f172a !important;
-  }
-
   .ml-72 {
     margin-left: 0 !important;
   }
 }
-
