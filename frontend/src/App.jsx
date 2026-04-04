@@ -15,6 +15,13 @@ const History = lazy(() => import('./pages/History'));
 const PatientQueue = lazy(() => import('./pages/PatientQueue'));
 const CaseView = lazy(() => import('./pages/CaseView'));
 const Screening = lazy(() => import('./pages/Screening'));
+const Overview = lazy(() => import('./pages/OverviewPage'));
+const Profile = lazy(() => import('./pages/ProfilePage'));
+const Settings = lazy(() => import('./pages/SettingsPage'));
+const Triage = lazy(() => import('./pages/TriagePage'));
+const Assistant = lazy(() => import('./pages/AssistantPage'));
+const Notifications = lazy(() => import('./pages/NotificationsPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function PageLoading() {
   return (
@@ -26,84 +33,161 @@ function PageLoading() {
   );
 }
 
+function ProtectedRoute({ children, requiredRole, campAllowed = false }) {
+  const { token } = useAuth();
+  const { role } = useRole();
+  const campGuest = localStorage.getItem('retina_skip_auth') === '1';
+
+  if (!token && !(campGuest && campAllowed)) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (requiredRole && role !== requiredRole && !campGuest) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>;
+}
+
 function AppContent() {
   const { role } = useRole();
   const { token } = useAuth();
   const [campGuest, setCampGuest] = useState(() => localStorage.getItem('retina_skip_auth') === '1');
 
-  if (!token && !campGuest) {
-    return <LoginPage onGuest={() => setCampGuest(true)} />;
-  }
-
-  if (!role) {
-    return <RoleSelection />;
-  }
-
   const renderDashboard = () => {
+    if (!role) return <RoleSelection />; // Safety fallback
     switch (role) {
-      case ROLES.PATIENT:
-      case ROLES.CLINIC:
       case ROLES.DOCTOR:
-        return (
-          <Suspense fallback={<PageLoading />}>
-            <HubDashboard />
-          </Suspense>
-        );
+        return <Navigate to="/queue" replace />;
+      case ROLES.CLINIC:
+        return <Navigate to="/screening" replace />;
+      case ROLES.PATIENT:
+        return <Navigate to="/history" replace />;
       default:
-        return <Navigate to="/" replace />;
+        // Use RoleSelection instead of Login to break the loop
+        return <RoleSelection />;
     }
   };
 
   return (
     <Routes>
+      <Route 
+        path="/" 
+        element={
+          !token && !campGuest ? (
+            <LandingPage />
+          ) : !role ? (
+            <RoleSelection onSelect={(r) => { /* handle in RoleContext */ }} />
+          ) : (
+            renderDashboard()
+          )
+        } 
+      />
+      <Route 
+        path="/login" 
+        element={
+          token || campGuest ? (
+            <Navigate to="/" replace />
+          ) : (
+            <LoginPage onGuest={() => setCampGuest(true)} />
+          )
+        } 
+      />
       <Route element={<LayoutShell />}>
-        <Route path="/" element={renderDashboard()} />
         <Route
           path="/screening"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={ROLES.CLINIC} campAllowed={true}>
               <Screening />
-            </Suspense>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/appointments"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={ROLES.PATIENT}>
               <AppointmentBooking />
-            </Suspense>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/history"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
               <History />
-            </Suspense>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/results"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
               <Results />
-            </Suspense>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/queue"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
               <PatientQueue />
-            </Suspense>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/patients/:id"
           element={
-            <Suspense fallback={<PageLoading />}>
+            <ProtectedRoute requiredRole={null} campAllowed={true}>
               <CaseView />
-            </Suspense>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/overview"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Overview />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/triage"
+          element={
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
+              <Triage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assistant"
+          element={
+            <ProtectedRoute requiredRole={ROLES.DOCTOR}>
+              <Assistant />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute requiredRole={null}>
+              <Notifications />
+            </ProtectedRoute>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

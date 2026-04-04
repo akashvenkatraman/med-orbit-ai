@@ -41,6 +41,10 @@ export function RoleProvider({ children }) {
     if (authProfile?.full_name || authProfile?.email) {
       setUser({ name: authProfile.full_name || authProfile.email });
     }
+    // Auto-set role from auth profile if available
+    if (authProfile?.role && Object.values(ROLES).includes(authProfile.role)) {
+      setRole(authProfile.role);
+    }
   }, [authProfile]);
 
   // Update CSS variables when role changes
@@ -65,8 +69,15 @@ export function RoleProvider({ children }) {
     localStorage.removeItem('medorbit_role');
   };
 
+  const syncRole = (newRole) => {
+    if (Object.values(ROLES).includes(newRole)) {
+      setRole(newRole);
+      localStorage.setItem('medorbit_role', newRole);
+    }
+  };
+
   return (
-    <RoleContext.Provider value={{ role, setRole, user, logout, ROLE_CONFIGS }}>
+    <RoleContext.Provider value={{ role, setRole: syncRole, user, logout, ROLE_CONFIGS }}>
       {children}
     </RoleContext.Provider>
   );

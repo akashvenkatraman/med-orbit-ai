@@ -40,17 +40,31 @@ export default function Results() {
         {/* Imaging Data */}
         <div className="lg:col-span-8 space-y-10">
           <div className="orbital-card p-10 overflow-hidden shadow-lg bg-[var(--surface-base)]">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-[11px] font-display font-black text-[var(--text-primary)] uppercase tracking-[0.3em] flex items-center gap-3">
-                <span className="text-xl">👁</span> Retinal Topography
-              </h3>
-              <span className="text-[9px] font-mono text-[var(--text-secondary)]">
-                Risk{' '}
-                {result.risk_percent != null || result.risk_score != null
-                  ? Number(result.risk_percent ?? (result.risk_score ?? 0) * 100).toFixed(1)
-                  : '—'}
-                %
-              </span>
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 bg-gradient-to-r from-white to-[var(--surface-soft)] p-8 rounded-[32px] border border-[var(--border)] shadow-sm">
+              <div>
+                <h3 className="text-[11px] font-display font-black text-[var(--accent)] uppercase tracking-[0.3em] flex items-center gap-3 mb-2">
+                  <span className="text-xl">🔬</span> AI Risk Quantification
+                </h3>
+                <p className="text-2xl font-display font-black text-[var(--text-primary)] tracking-tight uppercase italic">Biological Risk Vector</p>
+              </div>
+              <div className="flex items-center gap-6">
+                <div className="text-right">
+                   <p className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-widest opacity-60 mb-1">PROBABILITY_INDEX</p>
+                   <p className={`text-4xl font-display font-black tracking-tighter ${
+                     (result.risk_score ?? 0) > 0.4 ? 'text-rose-600' : 'text-emerald-600'
+                   }`}>
+                     {result.risk_percent != null || result.risk_score != null
+                       ? Number(result.risk_percent ?? (result.risk_score ?? 0) * 100).toFixed(1)
+                       : '—'}
+                     <span className="text-xl ml-1">%</span>
+                   </p>
+                </div>
+                <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center text-3xl ${
+                  (result.risk_score ?? 0) > 0.4 ? 'bg-rose-50 border-rose-200 shadow-[0_0_15px_rgba(225,29,72,0.1)]' : 'bg-emerald-50 border-emerald-200'
+                }`}>
+                   {(result.risk_score ?? 0) > 0.4 ? '⚠️' : '🛡️'}
+                </div>
+              </div>
             </div>
 
             <div className="grid md:grid-cols-3 gap-6">

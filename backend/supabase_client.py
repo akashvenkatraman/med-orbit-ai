@@ -174,6 +174,16 @@ def save_appointment(data: dict) -> dict:
     if not SUPABASE_ENABLED or not _client:
         return {"id": -1, "status": "simulated", **data}
     try:
+        # 1. Collision check for the same doctor at the same date and time
+        doctor_id = data.get("doctor_id")
+        appt_date = data.get("date")
+        appt_time = data.get("time")
+        
+        # Check existing data
+        existing = _client.table("appointments").select("id").eq("doctor_id", doctor_id).eq("date", appt_date).eq("time", appt_time).execute()
+        if existing.data and len(existing.data) > 0:
+            return {"id": -1, "error": "collision", "message": "Slot already reserved by another patient."}
+            
         res = _client.table("appointments").insert(data).execute()
         if res.data:
             rid = res.data[0].get("id")
@@ -221,3 +231,33 @@ def get_prescriptions(patient_id: Optional[int] = None) -> list:
     except Exception as e:
         print(f"Supabase get_prescriptions: {e}")
         return []
+
+
+def supabase_register(email: str, password: str, full_name: str, role: str):
+    if not SUPABASE_ENABLED or not _client:
+         return None
+    try:
+        # Use admin to create user since we have service key
+        # This makes it easier to set metadata directly
+        res = _client.auth.admin.create_user({
+            "email": email,
+            "password": password,
+            "user_metadata": {"full_name": full_name, "role": role},
+            "email_confirm": True
+        })
+        return res.user if res.user else None
+    except Exception as e:
+        print(f"Supabase Auth Register Error: {e}")
+        return None
+
+def supabase_login(email: str, password: str):
+    if not SUPABASE_ENABLED or not _client:
+        return None
+    try:
+        res = _client.auth.sign_in_with_password({"email": email, "password": password})
+        if res.user and res.session:
+            return {"user": res.user, "session": res.session}
+        return None
+    except Exception as e:
+        print(f"Supabase Auth Login Error: {e}")
+        return None

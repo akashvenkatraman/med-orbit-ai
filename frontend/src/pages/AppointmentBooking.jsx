@@ -53,7 +53,7 @@ export default function AppointmentBooking() {
     }
     setBooking(true);
     const appointmentData = {
-      patient_name: user.name,
+      patient_name: user?.name || 'Anonymous Patient',
       doctor_id: selectedDoctor.id,
       doctor_name: selectedDoctor.name,
       specialty: selectedDoctor.specialty,
@@ -68,9 +68,18 @@ export default function AppointmentBooking() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(appointmentData),
       });
-      if (res.ok) setConfirmed(true);
+      const data = await res.json();
+      
+      if (res.ok && data.id !== -1) {
+        setConfirmed(true);
+      } else if (data.error === 'collision') {
+        alert('CONFLICT: This temporal window is already reserved by another patient. Please select another slot.');
+      } else {
+        alert(data.message || 'Synchronization failed. Please check your connection.');
+      }
     } catch (err) {
       console.error('Booking failed:', err);
+      alert('Network transmission failed. Orbital connectivity lost.');
     } finally {
       setBooking(false);
     }

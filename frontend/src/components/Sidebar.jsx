@@ -5,23 +5,25 @@ import { useAuth } from '../context/AuthContext'
 
 const NAV_MAP = {
   [ROLES.PATIENT]: [
+    { to: '/overview', label: 'Overview', icon: '📊' },
     { to: '/', label: 'Command Hub', icon: '🌌' },
-    { to: '/screening', label: 'DR Screening', icon: '👁️' },
-    { to: '/appointments', label: 'Appointments', icon: '📅' },
-    { to: '/results', label: 'Latest result', icon: '📊' },
     { to: '/history', label: 'History', icon: '📔' },
+    { to: '/profile', label: 'My Profile', icon: '👤' },
   ],
   [ROLES.CLINIC]: [
+    { to: '/overview', label: 'Analytics', icon: '📈' },
     { to: '/', label: 'Camp dashboard', icon: '🛰️' },
     { to: '/screening', label: 'Batch / upload', icon: '📤' },
     { to: '/queue', label: 'Patient queue', icon: '👥' },
-    { to: '/history', label: 'Log', icon: '📔' },
+    { to: '/profile', label: 'Clinic Staff', icon: '👩‍⚕️' },
   ],
   [ROLES.DOCTOR]: [
-    { to: '/', label: 'Case load', icon: '📋' },
+    { to: '/overview', label: 'Clinical Stats', icon: '📊' },
     { to: '/queue', label: 'Live queue', icon: '👥' },
     { to: '/screening', label: 'Screening', icon: '🧠' },
     { to: '/history', label: 'Timeline', icon: '📔' },
+    { to: '/profile', label: 'Dr. Profile', icon: '🩺' },
+    { to: '/settings', label: 'Security', icon: '🛡️' },
   ],
 }
 

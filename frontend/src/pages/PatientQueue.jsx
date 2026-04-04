@@ -36,6 +36,21 @@ export default function PatientQueue() {
     }
   }, [])
 
+  const handleDismiss = async (qid) => {
+    if (!window.confirm('Mark this screening as complete? It will be archived from the active station queue.')) return
+    try {
+      const res = await fetch(`${API}/queue/${qid}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      })
+      if (res.ok) {
+        setRows(prev => prev.filter(r => r.id !== qid))
+      }
+    } catch (err) {
+      console.error('Dismiss failed:', err)
+    }
+  }
+
   if (loading) {
     return (
       <div className="text-center p-20 animate-pulse text-[var(--color-primary)] font-display tracking-widest uppercase">
@@ -129,14 +144,22 @@ export default function PatientQueue() {
                   >
                     {status}
                   </GlowBadge>
-                  {reportId != null && (
-                    <NavLink
-                      to={`/patients/${reportId}`}
-                      className="btn-secondary text-[10px] py-2 px-4 whitespace-nowrap"
+                  <div className="flex gap-2">
+                    {reportId != null && (
+                      <NavLink
+                        to={`/patients/${reportId}`}
+                        className="btn-secondary text-[10px] py-2 px-4 whitespace-nowrap"
+                      >
+                        Case detail
+                      </NavLink>
+                    )}
+                    <button 
+                      onClick={() => handleDismiss(row.id)}
+                      className="btn-secondary text-[10px] py-2 px-4 whitespace-nowrap text-emerald-600 border-emerald-600/30 hover:bg-emerald-50"
                     >
-                      Case detail
-                    </NavLink>
-                  )}
+                      ✓ COMPLETE
+                    </button>
+                  </div>
                 </div>
               </GlassCard>
             </motion.div>

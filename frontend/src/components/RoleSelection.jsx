@@ -1,7 +1,6 @@
+import FloatingParticles from './FloatingParticles'
 import { useRole, ROLE_CONFIGS } from '../context/RoleContext'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import FloatingParticles from './FloatingParticles'
-import ThemeToggle from './ui/ThemeToggle'
 
 function TiltRoleCard({ roleKey, config, index, onSelect }) {
   const x = useMotionValue(0)
@@ -83,9 +82,7 @@ export default function RoleSelection() {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       <FloatingParticles />
-      <div className="absolute top-4 right-4 z-20">
-        <ThemeToggle />
-      </div>
+      <div className="absolute top-4 right-4 z-20" />
 
       <div className="relative z-10 max-w-6xl w-full space-y-12 py-12">
         <motion.header

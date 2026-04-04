@@ -1,6 +1,5 @@
-import base64
-import os
 import uuid
+import httpx
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -28,6 +27,16 @@ from db_mysql import (
     make_batch_id,
     mysql_enabled,
     queue_summary_for_chatbot,
+    get_dashboard_stats,
+    get_severity_distribution,
+    get_scan_history,
+    update_user_profile,
+    update_user_password,
+    get_confidence_distribution,
+    add_alert_reply,
+    list_recent_logs,
+    get_triage_buckets,
+    get_doctor_performance,
 )
 from gradcam import generate_gradcam
 from image_quality import assess_quality
@@ -49,6 +58,8 @@ from supabase_client import (
     save_appointment,
     save_patient_result,
     upload_image_to_storage,
+    supabase_register,
+    supabase_login
 )
 from ws_manager import queue_hub
 
@@ -79,10 +90,28 @@ async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] =
         return {"sub": "dev@local", "uid": 0, "role": "doctor"}
     if credentials is None or not credentials.credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    payload = decode_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    return payload
+    
+    token = credentials.credentials
+    
+    # 1. Try local JWT
+    payload = decode_token(token)
+    if payload:
+        return payload
+        
+    # 2. Try Supabase Auth Verification
+    if SUPABASE_ENABLED and _client:
+        try:
+            res = _client.auth.get_user(token)
+            if res.user:
+                return {
+                    "sub": res.user.email,
+                    "uid": 0, # UID matches 0 for direct SB users unless synced
+                    "role": res.user.user_metadata.get("role", "patient")
+                }
+        except:
+            pass
+
+    raise HTTPException(status_code=401, detail="Invalid or expired session")
 
 
 @app.on_event("startup")
@@ -107,19 +136,49 @@ async def register(
     full_name: str = Form(...),
     role: str = Form("patient"),
 ):
-    if get_user_by_email(email):
-        raise HTTPException(status_code=400, detail="Email already registered")
     if role not in ("patient", "clinic", "doctor", "admin"):
         role = "patient"
+    
+    # 1. Supabase Register (Authentication Dashboard)
+    sb_user = supabase_register(email.lower(), password, full_name, role)
+    if not sb_user:
+        # Fallback to local if Supabase fails or already exists
+        if get_user_by_email(email):
+            raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # 2. Local Sync (for queue/reports)
     h = hash_password(password)
     user = create_user(email, h, full_name, role)
+    
+    # 3. Generating local token for compatibility
     token = create_access_token(user["email"], user["id"], user["role"])
     return {"access_token": token, "token_type": "bearer", "user": user}
 
 
 @app.post("/login")
 async def login(email: str = Form(...), password: str = Form(...)):
+    # 1. Official Supabase Identity Logic
+    sb_auth = supabase_login(email.lower(), password)
+    
+    # 2. Local Fallback
     u = get_user_by_email(email)
+    if not u and not sb_auth:
+        raise HTTPException(status_code=401, detail="Invalid clinical credentials")
+        
+    if sb_auth:
+        # Return Supabase session if available
+        return {
+            "access_token": sb_auth["session"].access_token,
+            "token_type": "bearer",
+            "user": {
+                "id": u["id"] if u else 0,
+                "email": sb_auth["user"].email,
+                "full_name": sb_auth["user"].user_metadata.get("full_name"),
+                "role": sb_auth["user"].user_metadata.get("role"),
+            },
+        }
+
+    # 3. Old school Verify
     if not u or not verify_password(password, u.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     token = create_access_token(u["email"], u["id"], u["role"])
@@ -133,7 +192,17 @@ async def login(email: str = Form(...), password: str = Form(...)):
             "role": u.get("role"),
         },
     }
-
+    
+async def trigger_n8n_automation(data: dict):
+    webhook_url = os.getenv("N8N_WEBHOOK_URL")
+    if not webhook_url:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            await client.post(webhook_url, json=data)
+            print(f"[Automation] n8n webhook triggered for {data.get('patient_name')}")
+    except Exception as e:
+        print(f"[Automation] n8n trigger failed: {e}")
 
 async def build_analysis_response(
     image_bytes: bytes,
@@ -215,6 +284,15 @@ async def build_analysis_response(
         queue_id = qe.get("id")
         if class_idx >= 3:
             add_alert(report_id, "severe_dr", f"Severe/proliferative signal: {severity} — patient {patient_name}")
+            # Automation: Trigger n8n for severe cases
+            await trigger_n8n_automation({
+                "source": "MedOrbit AI Triage",
+                "patient_name": patient_name,
+                "severity": severity,
+                "class_idx": class_idx,
+                "triage": triage,
+                "report_url": f"http://localhost:5173/patients/{report_id}"
+            })
         await queue_hub.broadcast(
             {
                 "type": "queue_update",
@@ -363,6 +441,18 @@ async def get_results(report_id: int, user: dict = Depends(get_current_user)):
 @app.get("/queue")
 async def queue_list(user: dict = Depends(get_current_user)):
     return {"queue": list_queue_sorted(200)}
+
+
+@app.delete("/queue/{qid}")
+async def queue_delete(qid: int, user: dict = Depends(get_current_user)):
+    # Role check: only clinical staff can dismiss
+    if user.get("role") not in ("clinic", "doctor"):
+        raise HTTPException(status_code=403, detail="Operational access restricted.")
+    
+    ok = remove_queue_entry(qid)
+    if ok:
+        await queue_hub.broadcast({"type": "queue_update", "queue": list_queue_sorted(50)})
+    return {"success": ok}
 
 
 @app.post("/mode-switch")
@@ -548,3 +638,75 @@ async def list_prescriptions(patient_id: int = None):
     from supabase_client import get_prescriptions
 
     return get_prescriptions(patient_id)
+
+
+@app.get("/dashboard/stats")
+async def dashboard_stats(user: dict = Depends(get_current_user)):
+    return get_dashboard_stats()
+
+
+@app.get("/dashboard/analytics/severity")
+async def severity_analytics(user: dict = Depends(get_current_user)):
+    return {"distribution": get_severity_distribution()}
+
+
+@app.get("/dashboard/analytics/history")
+async def history_analytics(days: int = 14, user: dict = Depends(get_current_user)):
+    return {"history": get_scan_history(days)}
+
+
+@app.get("/dashboard/analytics/confidence")
+async def confidence_analytics(user: dict = Depends(get_current_user)):
+    return {"distribution": get_confidence_distribution()}
+
+
+@app.get("/dashboard/logs")
+async def dashboard_logs(limit: int = 10, user: dict = Depends(get_current_user)):
+    return {"logs": list_recent_logs(limit)}
+
+
+@app.post("/alerts/{alert_id}/reply")
+async def alerts_reply(alert_id: int, data: dict, user: dict = Depends(get_current_user)):
+    reply = data.get("reply", "")
+    ok = add_alert_reply(alert_id, reply)
+    return {"success": ok}
+
+
+@app.get("/triage")
+async def triage_queue(user: dict = Depends(get_current_user)):
+    return {"buckets": get_triage_buckets()}
+
+
+@app.get("/profile/performance")
+async def profile_performance(user: dict = Depends(get_current_user)):
+    uid = user.get("uid") or user.get("id")
+    return get_doctor_performance(uid)
+
+
+@app.post("/assistant/task")
+async def assistant_task(data: dict, user: dict = Depends(get_current_user)):
+    task = data.get("task", "summary")
+    patient = data.get("patient", "Unknown")
+    
+    # Mock AI logic for "Draft Referral" etc.
+    if "referral" in task.lower():
+        resp = f"Official Referral: Patient {patient} shows signs of advanced retinopathy (Class 3+). Recommend urgent specialist consultation at tertiary ophthalmic center."
+    elif "follow-up" in task.lower():
+        resp = f"Follow-up Plan: Schedule visual acuity test and OCT scan in 3 months. Maintain glycemic control."
+    else:
+        resp = f"Clinical Summary: Analysis of {patient} complete. Severity within standard deviation. Monitor for flux."
+    
+    return {"response": resp}
+    uid = user.get("uid") or user.get("id")
+    if not uid:
+        raise HTTPException(status_code=400, detail="User ID not found in token")
+    ok = update_user_profile(uid, data)
+    return {"success": ok}
+
+
+@app.post("/settings/password")
+async def settings_password(data: dict, user: dict = Depends(get_current_user)):
+    uid = user.get("uid") or user.get("id")
+    new_h = hash_password(data.get("new_password"))
+    ok = update_user_password(uid, new_h)
+    return {"success": ok}
