@@ -10,11 +10,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <script>
+      // Force immediate title update to verify index.html is loaded
       document.title = "DR Screening — [BOOTING]";
+      window.addEventListener('load', () => {
+        console.log('[DR-SCREENING] index.html full load complete');
+      });
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Fallback marker for white screen debugging -->
+      <div id="boot-marker" style="display:none;">BOOT_LOADED</div>
+    </div>
     <script type="module" src="./src/main.jsx"></script>
   </body>
 </html>
