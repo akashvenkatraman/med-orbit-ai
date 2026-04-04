@@ -2,8 +2,9 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useResult } from '../context/ResultContext'
+import { authHeaders, getApiBase } from '../lib/api'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API = getApiBase()
 
 export default function Screening() {
   const navigate = useNavigate()
@@ -18,12 +19,14 @@ export default function Screening() {
   const [dragging, setDragging] = useState(false)
   const [listening, setListening] = useState(false)
   const [backendStatus, setBackendStatus] = useState('checking')
+  const [eyeSide, setEyeSide] = useState('unknown')
+  const [langVoice, setLangVoice] = useState('en-IN')
   const fileInputRef = useRef()
 
   useEffect(() => {
     const checkConnection = async () => {
       try {
-        const res = await fetch(`${API}/doctors`)
+        const res = await fetch(`${API}/`)
         if (res.ok) setBackendStatus('online')
         else setBackendStatus('error')
       } catch {
@@ -37,11 +40,11 @@ export default function Screening() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SpeechRecognition) return
     const recognition = new SpeechRecognition()
-    recognition.lang = 'en-US'
+    recognition.lang = langVoice
     setListening(true)
     recognition.onresult = (e) => {
       const transcript = e.results[0][0].transcript.toLowerCase()
-      if (transcript.includes('high sensitivity')) setMode('high_sensitivity')
+      if (transcript.includes('prevent') || transcript.includes('sensitive')) setMode('preventative')
       else if (transcript.includes('standard')) setMode('standard')
       else if (transcript.includes('analyze')) handleSubmit()
     }
@@ -68,9 +71,14 @@ export default function Screening() {
       formData.append('file', file)
       formData.append('patient_name', patientName)
       formData.append('age', age || '0')
-      formData.append('mode', mode)
+      formData.append('mode', mode === 'high_sensitivity' ? 'preventative' : mode)
+      formData.append('eye_side', eyeSide)
 
-      const res = await fetch(`${API}/predict`, { method: 'POST', body: formData })
+      const res = await fetch(`${API}/analyze`, {
+        method: 'POST',
+        body: formData,
+        headers: authHeaders(),
+      })
       if (!res.ok) throw new Error(`Clinical core offline: ${res.status}`)
       const data = await res.json()
       setResult(data)
@@ -181,6 +189,22 @@ export default function Screening() {
                     className="input-field"
                   />
                 </div>
+                <div className="group">
+                  <label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.3em] font-display mb-3 block opacity-60">Eye</label>
+                  <select className="input-field" value={eyeSide} onChange={(e) => setEyeSide(e.target.value)}>
+                    <option value="unknown">Unknown</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+                <div className="group">
+                  <label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.3em] font-display mb-3 block opacity-60">Voice language</label>
+                  <select className="input-field" value={langVoice} onChange={(e) => setLangVoice(e.target.value)}>
+                    <option value="en-IN">English (India)</option>
+                    <option value="hi-IN">Hindi</option>
+                    <option value="ta-IN">Tamil</option>
+                  </select>
+                </div>
               </div>
 
               <div className="mt-4 p-6 rounded-2xl bg-[var(--accent-glow)] border border-[var(--accent-border)]">
@@ -204,8 +228,8 @@ export default function Screening() {
 
             <div className="space-y-4 flex-1">
               {[
-                { id: 'standard', label: 'Balanced Response', desc: 'Efficiency-first. Refer if Moderate+', icon: '⚡' },
-                { id: 'high_sensitivity', label: 'Max Sensitivity', desc: 'Prevention-first. Refer if Mild+', icon: '🛡️' }
+                { id: 'standard', label: 'Standard', desc: 'Refer Moderate+ or if confidence &lt; 60%', icon: '⚡' },
+                { id: 'preventative', label: 'Preventative', desc: 'Refer Mild+ (higher Mild recall)', icon: '🛡️' },
               ].map((m) => (
                 <button
                   key={m.id}

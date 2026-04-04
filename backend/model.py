@@ -108,19 +108,65 @@ def predict(preprocessed: np.ndarray) -> dict:
         prob = float(preds[0][0])
         class_idx = 1 if prob >= 0.5 else 0
         probability = prob if class_idx == 1 else 1 - prob
+        probs = np.array([1 - prob, prob] + [0.0] * 3, dtype=np.float32)
     else:
-        class_idx = int(np.argmax(preds[0]))
-        probability = float(preds[0][class_idx])
+        probs = np.asarray(preds[0], dtype=np.float64)
+        s = float(np.sum(probs))
+        if s < 0.98 or s > 1.02 or np.any(probs < -1e-6):
+            ex = np.exp(probs - np.max(probs))
+            probs = ex / np.sum(ex)
+        class_idx = int(np.argmax(probs))
+        probability = float(probs[class_idx])
+        probs = probs.astype(np.float32)
+
+    risk_score = compute_risk_score(probs)
 
     return {
         'class': class_idx,
         'severity': CLASS_LABELS.get(class_idx, 'Unknown'),
-        'probability': round(probability, 4),
+        'probability': round(probability, 6),
+        'probabilities': [round(float(p), 6) for p in probs.tolist()],
+        'risk_score': round(risk_score, 6),
     }
 
 
-def get_triage(class_idx: int, mode: str) -> str:
-    # Based on clinical protocol:
-    # 0: No DR, 1: Mild -> Monitor
-    # 2: Moderate, 3: Severe, 4: Proliferative -> Refer to Specialist
-    return 'Refer to Specialist' if class_idx >= 2 else 'Monitor'
+def compute_risk_score(probs: np.ndarray) -> float:
+    """
+    Risk probability: weighted mass on DR-positive classes (1–4).
+    Improves recall visibility for Mild vs No DR in analytics.
+    """
+    if probs.size < 5:
+        p = np.zeros(5, dtype=np.float64)
+        p[: probs.size] = probs
+        probs = p
+    w = np.array([0.0, 0.25, 0.5, 0.85, 1.0], dtype=np.float64)
+    return float(np.clip(np.dot(probs[:5], w[:5]), 0.0, 1.0))
+
+
+def normalize_mode(mode: str) -> str:
+    m = (mode or "standard").lower().strip()
+    if m in ("high_sensitivity", "hs", "preventative", "preventive"):
+        return "preventative"
+    return "standard"
+
+
+def get_triage(class_idx: int, mode: str, confidence: float | None = None) -> str:
+    """
+    STANDARD: class >= 2 -> REFER; else MONITOR; if confidence < 0.6 -> REFER.
+    PREVENTATIVE: class >= 1 -> REFER; else MONITOR.
+    """
+    m = normalize_mode(mode)
+    conf = float(confidence) if confidence is not None else 1.0
+    if m == "preventative":
+        return "Refer" if class_idx >= 1 else "Monitor"
+    # standard
+    if class_idx >= 2:
+        return "Refer"
+    if conf < 0.6:
+        return "Refer"
+    return "Monitor"
+
+
+def triage_decision_label(class_idx: int, mode: str, confidence: float | None = None) -> str:
+    raw = get_triage(class_idx, mode, confidence)
+    return "Refer to Specialist" if raw == "Refer" else "Monitor"
